@@ -100,7 +100,7 @@ in
 {
   packages = with pkgs; [
     nano
-    zellij # tmux
+    # zellij # tmux
     tmux
     curl
     xh
