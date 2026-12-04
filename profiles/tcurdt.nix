@@ -39,10 +39,28 @@ let
       standupr = "!f() { git log --reverse --since=$1.days --author=tcurdt --pretty=format':%Cgreen%cd:%Creset %s' --date='format:%F %a' --all; }; f";
       export = "archive -o latest.tar.gz -9 --prefix=latest/";
       setup = "!git init && git add . && git commit -m init";
+      pt = "!git push && git push --tags";
+      rt = "!git pull --rebase && git pull --force --tags";
+      cl = "clean -fdx";
+      un = "reset HEAD --";
+      keep = "stash --all";
+      hist = "log --pretty=format:'%h %ad | %s%d [%an]' --graph --date=short";
+      type = "cat-file -t";
+      dump = "cat-file -p";
+      days = "!f(){ git log -p --author=$2 --since=$1.days -- . ':(exclude)package*.json' ':(exclude)*.md' | diffstat; }; f";
+      pullrequest = "!f() { curl -L $1.patch | git am -; }; f";
+      aliases = "!git config --list | grep 'alias\\.' | sed 's/alias\\.\\([^=]*\\)=\\(.*\\)/\\1\\ \t => \\2/' | sort";
     };
 
     github.user = "tcurdt";
     gpg.format = "ssh";
+    core.pager = "delta";
+    delta = {
+      side-by-side = true;
+      syntax-theme = "none";
+      line-numbers-left-format = "";
+      line-numbers-right-format = "│ ";
+    };
     init.defaultBranch = "main";
     branch = {
       sort = "-committerdate";
@@ -59,16 +77,12 @@ let
       prune = true;
       pruneTags = true;
     };
-    pull = {
-      rebase = true;
-      ff-only = true;
-    };
+    pull.rebase = true;
     rerere.enabled = true;
     rebase.updateRefs = true;
     merge.ff = "only";
-    log.oneline = true;
     gist.private = true;
-    gits.browse = true;
+    gist.browse = true;
   };
 
   gitIgnore = pkgs.writeText "git-ignore" ''
@@ -78,6 +92,18 @@ let
     *~
     .#*
     .env
+    .dev.vars
+    node_modules
+    xcuserdata
+    *.orig
+    *.rej
+    *.swp
+    **/.claude/*local*
+    CLAUDE.md
+  '';
+
+  gitAttributes = pkgs.writeText "git-attributes" ''
+    *.pbxproj -text -diff -merge
   '';
 
   batConfig = pkgs.writeText "bat-config" ''
@@ -110,6 +136,8 @@ in
     unzip
     htop
     gitMinimal
+    delta
+    diffstat
     mmv
     file
     dnsutils
@@ -179,11 +207,20 @@ in
     SAVEHIST=10000
     setopt HIST_IGNORE_DUPS HIST_IGNORE_SPACE SHARE_HISTORY
 
-    # host:dir (branch) $
+    # host:dir (branch*+?) $   * unstaged, + staged, ? untracked
     autoload -Uz vcs_info
     zstyle ':vcs_info:*' enable git
-    zstyle ':vcs_info:git:*' formats ' %F{blue}(%b)%f'
-    zstyle ':vcs_info:git:*' actionformats ' %F{blue}(%b|%a)%f'
+    zstyle ':vcs_info:*' check-for-changes true
+    zstyle ':vcs_info:*' unstagedstr '*'
+    zstyle ':vcs_info:*' stagedstr '+'
+    zstyle ':vcs_info:git:*' formats ' %F{blue}(%b%F{red}%u%c%F{blue})%f'
+    zstyle ':vcs_info:git:*' actionformats ' %F{blue}(%b|%a%F{red}%u%c%F{blue})%f'
+    zstyle ':vcs_info:git*+set-message:*' hooks git-untracked
+    +vi-git-untracked() {
+      if git ls-files --others --exclude-standard --directory --no-empty-directory 2>/dev/null | head -1 | grep -q .; then
+        hook_com[unstaged]+='?'
+      fi
+    }
     precmd_functions+=(vcs_info)
     setopt PROMPT_SUBST
     PROMPT='%F{red}%m%f:%F{green}%c%f''${vcs_info_msg_0_} %(!.#.$) '
@@ -195,6 +232,7 @@ in
   files = {
     ".config/git/config" = gitConfig;
     ".config/git/ignore" = gitIgnore;
+    ".config/git/attributes" = gitAttributes;
     ".config/bat/config" = batConfig;
     ".config/direnv/direnv.toml" = direnvConfig;
     ".config/direnv/direnvrc" = direnvrc;
