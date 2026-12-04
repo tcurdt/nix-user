@@ -213,8 +213,8 @@ in
     zstyle ':vcs_info:*' check-for-changes true
     zstyle ':vcs_info:*' unstagedstr '*'
     zstyle ':vcs_info:*' stagedstr '+'
-    zstyle ':vcs_info:git:*' formats ' %F{blue}(%b%F{red}%u%c%F{blue})%f'
-    zstyle ':vcs_info:git:*' actionformats ' %F{blue}(%b|%a%F{red}%u%c%F{blue})%f'
+    zstyle ':vcs_info:git:*' formats ' %F{blue}(%b%u%c)%f'
+    zstyle ':vcs_info:git:*' actionformats ' %F{blue}(%b|%a%u%c)%f'
     zstyle ':vcs_info:git*+set-message:*' hooks git-untracked
     +vi-git-untracked() {
       if git ls-files --others --exclude-standard --directory --no-empty-directory 2>/dev/null | head -1 | grep -q .; then
