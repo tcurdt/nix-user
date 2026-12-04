@@ -165,7 +165,7 @@ let
   parentDirectories =
     relativePath:
     let
-      directory = builtins.dirOf relativePath;
+      directory = dirOf relativePath;
     in
     if directory == "." then [ ] else parentDirectories directory ++ [ directory ];
 
