@@ -19,6 +19,7 @@ let
     mkIf
     mkOption
     nameValuePair
+    optionalAttrs
     optionalString
     types
     unique
@@ -59,6 +60,12 @@ let
           bashInit = mkOption {
             type = types.lines;
             default = "";
+          };
+
+          zshInit = mkOption {
+            type = types.lines;
+            default = "";
+            description = "Interactive zsh setup; only used when programs.zsh.enable is set.";
           };
 
           files = mkOption {
@@ -134,13 +141,26 @@ let
           . "$HOME/.bashrc"
         fi
       '';
+      zshrc =pkgs.writeText "account-profile-${username}-zshrc" ''
+        ${renderAliases profile.shellAliases}
+        ${profile.zshInit}
+      '';
     in
     profile.files
     // {
       ".profile" = profileScript;
       ".bashrc" = bashrc;
       ".bash_profile" = bashProfile;
+    }
+    # .zshenv is read by every zsh, so non-interactive shells (editors
+    # resolving the environment, ssh commands) get the same variables.
+    # The profile script is plain sh, which zsh runs as is.
+    // optionalAttrs zshEnabled {
+      ".zshenv" = profileScript;
+      ".zshrc" = zshrc;
     };
+
+  zshEnabled = config.programs.zsh.enable or false;
 
   parentDirectories =
     relativePath:

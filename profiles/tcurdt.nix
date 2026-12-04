@@ -174,6 +174,24 @@ in
     eval "$(${pkgs.direnv}/bin/direnv hook bash)"
   '';
 
+  zshInit = ''
+    HISTSIZE=10000
+    SAVEHIST=10000
+    setopt HIST_IGNORE_DUPS HIST_IGNORE_SPACE SHARE_HISTORY
+
+    # host:dir (branch) $
+    autoload -Uz vcs_info
+    zstyle ':vcs_info:*' enable git
+    zstyle ':vcs_info:git:*' formats ' %F{blue}(%b)%f'
+    zstyle ':vcs_info:git:*' actionformats ' %F{blue}(%b|%a)%f'
+    precmd_functions+=(vcs_info)
+    setopt PROMPT_SUBST
+    PROMPT='%F{red}%m%f:%F{green}%c%f''${vcs_info_msg_0_} %(!.#.$) '
+    RPROMPT=""
+
+    eval "$(${pkgs.direnv}/bin/direnv hook zsh)"
+  '';
+
   files = {
     ".config/git/config" = gitConfig;
     ".config/git/ignore" = gitIgnore;

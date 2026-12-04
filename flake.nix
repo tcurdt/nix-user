@@ -7,6 +7,6 @@
       nixosModules.profiles = ./modules/profiles.nix;
       darwinModules.profiles = ./modules/profiles.nix;
 
-      profile.tcurdt = ./profiles/tcurdt.nix;
+      lib.profiles.tcurdt = ./profiles/tcurdt.nix;
     };
 }
